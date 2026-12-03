@@ -1,5 +1,5 @@
 {
   "name": "ForestAdventure.PlayModeTests",
-  "references": ["Unity.InputSystem", "UnityEngine.UI"],
+  "references": ["Unity.RenderPipelines.Core.Runtime", "Unity.InputSystem", "UnityEngine.UI"],
   "optionalUnityReferences": ["TestAssemblies"]
 }

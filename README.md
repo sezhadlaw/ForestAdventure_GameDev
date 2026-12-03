@@ -66,3 +66,12 @@
 | `Sfx/lose.wav` | поражение | own work, `Tools/make_sounds.py` | CC0 |
 | `Music/menu_loop.wav` | музыка меню, 76 BPM, бесшовный луп | own work, `Tools/make_sounds.py` | CC0 |
 | `Music/level_loop.wav` | музыка уровней, 118 BPM, бесшовный луп | own work, `Tools/make_sounds.py` | CC0 |
+
+## Assignment 13 — Juice Pass
+
+- `JuiceManager` — единая точка для эффектов: частицы, тряска, hit stop, постобработка и переключатель VISUAL FX.
+- `Assets/Resources/Fx` — 10 префабов частиц, Shader Graph `CharacterFx` (белая вспышка и растворение), материалы и профиль `ForestPostFX` (Bloom, Color Adjustments, Vignette).
+- Settings → **VISUAL FX** включает и выключает все эффекты, **SHOW FPS** показывает счётчик в уровне. Нажатие на счётчик тоже переключает эффекты: удобно для видео «до / после».
+- Все частицы, шейдер и материалы — собственная работа, внешних ассетов нет.
+
+Подробности, проверка и текст для видео — в `Docs/Assignment13.md`.

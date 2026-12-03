@@ -35,7 +35,7 @@ Settings sliders ─▶ SaveManager.SetVolume ─▶ MusicManager.ApplyVolumes �
 ## Проверка перед сдачей
 
 1. **Editor:** меню **Forest Adventure → Validate Audio**. В Console должно появиться `AUDIO_VALIDATION: passed`.
-2. **Тесты:** Window → General → Test Runner → PlayMode → Run All. Должно пройти 22 теста.
+2. **Тесты:** Window → General → Test Runner → PlayMode → Run All. Все тесты должны пройти.
 3. **Миксер:** Window → Audio → Audio Mixer, выбрать GameMix. Сделать скриншот: видны группы Master, Music, Tracks, SFX, UI и снапшоты Normal и Paused (в списке Snapshots слева).
 4. **На телефоне:**
    - Подойти к скелету и услышать треск до удара.
