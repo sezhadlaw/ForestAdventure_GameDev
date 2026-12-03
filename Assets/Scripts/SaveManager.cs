@@ -54,6 +54,14 @@ public class SaveManager : MonoBehaviour
 
     public void SetVolume(float music, float effects) => SetVolume(Data.masterVolume, music, effects);
 
+    public void SetVisuals(bool effects, bool fps)
+    {
+        Data.visualEffects = effects;
+        Data.showFps = fps;
+        JuiceManager.Refresh();
+        Save();
+    }
+
     // Writes pending volume changes now.
     public void SaveVolume()
     {
@@ -84,6 +92,7 @@ public class SaveManager : MonoBehaviour
         PlayerPrefs.Save();
         Saved = true;
         MusicManager.ApplyVolumes();
+        JuiceManager.Refresh();
         return true;
     }
 

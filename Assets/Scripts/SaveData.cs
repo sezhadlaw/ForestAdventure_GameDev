@@ -15,4 +15,6 @@ public class SaveData
     public float masterVolume = 1f;
     public float musicVolume = 0.8f;
     public float effectsVolume = 1f;
+    public bool visualEffects = true; // particles, flash, shake, hit stop and post-processing
+    public bool showFps;
 }
