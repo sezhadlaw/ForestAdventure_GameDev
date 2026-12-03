@@ -38,6 +38,7 @@ public class WinScreen : MonoBehaviour
         if (winPanel != null)
             winPanel.SetActive(true);
 
+        HitStop.Cancel();
         Time.timeScale = 0f;
     }
 

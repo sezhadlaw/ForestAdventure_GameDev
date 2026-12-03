@@ -26,10 +26,12 @@ public class PlayerHealth : MonoBehaviour
     private bool isInvincible;
     private SpriteRenderer[] spriteRenderers;
     private bool[] initialVisibility;
+    private CharacterFx fx;
 
     void Start()
     {
         currentHealth = maxHealth;
+        fx = gameObject.AddComponent<CharacterFx>();
         spriteRenderers = GetComponentsInChildren<SpriteRenderer>();
         initialVisibility = new bool[spriteRenderers.Length];
         for (int i = 0; i < spriteRenderers.Length; i++)
@@ -42,11 +44,16 @@ public class PlayerHealth : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
-        if (isInvincible || currentHealth <= 0 || damage <= 0)
+        if (isInvincible || currentHealth <= 0 || damage <= 0 || !LevelLoader.Playing)
             return;
 
         currentHealth = Mathf.Max(currentHealth - damage, 0);
-        SoundManager.Play(currentHealth > 0 ? Sfx.Hurt : Sfx.Death);
+        bool dead = currentHealth <= 0;
+        SoundManager.Play(dead ? Sfx.Death : Sfx.Hurt);
+        JuiceManager.Burst(dead ? Fx.PlayerDeath : Fx.PlayerHurt, GetComponent<Collider2D>().bounds.center);
+        JuiceManager.Shake(dead ? 0.3f : 0.2f, dead ? 0.18f : 0.12f);
+        JuiceManager.Freeze(dead ? 0.08f : 0.05f);
+        if (!dead) fx.Flash();
 
         UpdateHealthUI();
 
@@ -69,6 +76,7 @@ public class PlayerHealth : MonoBehaviour
 
         currentHealth = Mathf.Min(currentHealth + amount, maxHealth);
         SoundManager.Play(Sfx.Heal);
+        JuiceManager.Burst(Fx.Heal, transform.position);
 
         UpdateHealthUI();
 
@@ -93,10 +101,11 @@ public class PlayerHealth : MonoBehaviour
 
         while (elapsed < invincibilityTime)
         {
-            SetSpritesVisible(false);
+            // Visible first: the hit flash plays before the first blink.
+            SetSpritesVisible(true);
             yield return new WaitForSeconds(0.1f);
 
-            SetSpritesVisible(true);
+            SetSpritesVisible(false);
             yield return new WaitForSeconds(0.1f);
 
             elapsed += 0.2f;
@@ -108,7 +117,15 @@ public class PlayerHealth : MonoBehaviour
 
     void Die()
     {
-        if (LevelLoader.Instance != null) LevelLoader.Instance.Fail("Try again", true);
+        if (LevelLoader.Instance != null)
+        {
+            if (JuiceManager.On)
+            {
+                GetComponent<Rigidbody2D>().simulated = false; // stay in place while the body burns away
+                fx.Dissolve(false);
+            }
+            LevelLoader.Instance.Fail("Try again", true);
+        }
         else SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 

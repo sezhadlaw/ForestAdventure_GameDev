@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -10,6 +11,8 @@ public class LevelLoader : MonoBehaviour
     public float Remaining { get; private set; }
     public int Coins { get; private set; }
     public bool Finished { get; private set; }
+    // False between the last hit or coin and the result screen: no input, no damage.
+    public static bool Playing => Instance == null || !Instance.Finished;
     public bool BossDefeated { get; private set; }
     public int Score { get; private set; }
 
@@ -61,19 +64,27 @@ public class LevelLoader : MonoBehaviour
         Finished = true;
         Score = Current.completionScore + Coins * Current.coinScore + Mathf.FloorToInt(Remaining) * Current.secondScore;
         SaveManager.Instance.CompleteLevel(Current.levelNumber, Score, Coins);
-        Time.timeScale = 0;
         SoundManager.Play(Sfx.Win);
-        AdventureUI.Instance.ShowResult(true, "Level complete");
+        JuiceManager.Burst(Fx.Win, FindFirstObjectByType<PlayerController>().transform.position);
+        StartCoroutine(Result(true, "Level complete", 1.1f));
     }
 
     public void Fail(string reason, bool playerDied = false)
     {
         if (Finished) return;
         Finished = true;
-        Time.timeScale = 0;
         // After a death the lose jingle waits for the death sound to fade.
         SoundManager.Play(Sfx.Lose, 1f, playerDied ? 0.6f : 0f);
-        AdventureUI.Instance.ShowResult(false, reason);
+        StartCoroutine(Result(false, reason, playerDied ? 0.9f : 0f));
+    }
+
+    // With effects on, the game runs a moment longer so the confetti or the dissolve can be seen.
+    IEnumerator Result(bool won, string title, float delay)
+    {
+        if (JuiceManager.On && delay > 0f) yield return new WaitForSeconds(delay);
+        HitStop.Cancel();
+        Time.timeScale = 0;
+        AdventureUI.Instance.ShowResult(won, title);
     }
 
     public static void Play(int level)

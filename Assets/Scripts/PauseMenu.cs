@@ -15,6 +15,7 @@ public class PauseMenu : MonoBehaviour
     public void Pause()
     {
         pausePanel.SetActive(true);
+        HitStop.Cancel();
         Time.timeScale = 0f;
     }
 

@@ -12,6 +12,7 @@ public class AdventureUI : MonoBehaviour
     private TextMeshProUGUI status;
     private TextMeshProUGUI hint;
     private RectTransform hintBox;
+    private FpsCounter fps;
     private float hintUntil;
     private float nextPreview;
     private int lastHealth = -1, lastMaxHealth = -1, lastCoins = -1, lastSeconds = -1;
@@ -79,13 +80,21 @@ public class AdventureUI : MonoBehaviour
             hintBox = Box(root, "Hint", new Vector2(0, 228), new Vector2(760, 50), new Color(0.05f, 0.12f, 0.13f, 0.78f));
             hintBox.GetComponent<Image>().pixelsPerUnitMultiplier = 1f;
             hint = Label(hintBox, "", Vector2.zero, new Vector2(740, 50), 23);
+            // FPS and ON/OFF label for testing on the phone; a tap switches the effects for the before/after video.
+            var fpsButton = Button(root, "FPS", new Vector2(-475, 228), new Vector2(180, 44), () => ToggleEffects(), false);
+            var fpsText = fpsButton.GetComponentInChildren<TextMeshProUGUI>();
+            fpsText.fontSize = 18;
+            fpsText.characterSpacing = 0;
+            fps = fpsButton.gameObject.AddComponent<FpsCounter>();
+            fps.label = fpsText;
+            fps.gameObject.SetActive(SaveManager.Instance.Data.showFps);
             Hint(LevelLoader.Instance.Current.description);
             boss = FindFirstObjectByType<BossHealth>();
             if (boss != null)
             {
-                var bossBox = Box(root, "Guardian", new Vector2(0, 170), new Vector2(420, 46), new Color(0.05f, 0.12f, 0.13f, 0.78f));
+                var bossBox = Box(root, "Guardian", new Vector2(0, 170), new Vector2(330, 46), new Color(0.05f, 0.12f, 0.13f, 0.78f));
                 bossBox.GetComponent<Image>().pixelsPerUnitMultiplier = 1f;
-                bossLabel = Label(bossBox, "", Vector2.zero, new Vector2(400, 46), 23);
+                bossLabel = Label(bossBox, "", Vector2.zero, new Vector2(320, 46), 23);
                 bossLabel.color = Gold;
                 bossLabel.fontStyle = FontStyles.Bold;
             }
@@ -108,11 +117,11 @@ public class AdventureUI : MonoBehaviour
                     "    •    " + seconds / 60 + ":" + (seconds % 60).ToString("00") + "    •    " + level.Current.title;
             }
         }
-        int bossHealth = boss == null ? -1 : boss.Health;
+        int bossHealth = boss == null || boss.Health <= 0 ? -1 : boss.Health;
         if (bossLabel != null && lastBossHealth != bossHealth)
         {
             lastBossHealth = bossHealth;
-            bossLabel.text = boss == null ? "GUARDIAN DEFEATED" : "GUARDIAN  " + boss.Health + " / " + boss.maxHealth;
+            bossLabel.text = bossHealth < 0 ? "GUARDIAN DEFEATED" : "GUARDIAN  " + boss.Health + " / " + boss.maxHealth;
         }
         if (hint != null && hint.text.Length > 0 && Time.unscaledTime > hintUntil)
         {
@@ -128,6 +137,22 @@ public class AdventureUI : MonoBehaviour
         hintBox.gameObject.SetActive(true);
         hintUntil = Time.unscaledTime + 3;
     }
+
+    void ToggleEffects()
+    {
+        var data = SaveManager.Instance.Data;
+        SaveManager.Instance.SetVisuals(!data.visualEffects, data.showFps);
+        if (fps != null) fps.Show();
+    }
+
+    void ToggleFps()
+    {
+        var data = SaveManager.Instance.Data;
+        SaveManager.Instance.SetVisuals(data.visualEffects, !data.showFps);
+        if (fps != null) fps.gameObject.SetActive(data.showFps);
+    }
+
+    static string OnOff(string name, bool on) => name + (on ? ": ON" : ": OFF");
 
     RectTransform OpenPanel(string title, string subtitle)
     {
@@ -186,6 +211,7 @@ public class AdventureUI : MonoBehaviour
     void ShowPause()
     {
         if (LevelLoader.Instance.Finished) return;
+        HitStop.Cancel(); // pausing in the middle of a hit must not let the freeze end un-pause the game
         Time.timeScale = 0;
         MusicManager.SetPaused(true); // Paused snapshot: the music gets quieter and muffled
         SaveManager.Instance.Save();
@@ -207,7 +233,7 @@ public class AdventureUI : MonoBehaviour
 
     void ShowSettings()
     {
-        var p = OpenPanel("SETTINGS", "Sound and saved progress");
+        var p = OpenPanel("SETTINGS", "Sound, visual effects and saved progress");
         var data = SaveManager.Instance.Data;
         Slider master = VolumeRow(p, "MASTER", 95, data.masterVolume);
         Slider music = VolumeRow(p, "MUSIC", 20, data.musicVolume);
@@ -218,11 +244,15 @@ public class AdventureUI : MonoBehaviour
         effects.onValueChanged.AddListener(changed);
         // Let the player hear the effects level while dragging.
         effects.onValueChanged.AddListener(_ => { if (Time.unscaledTime > nextPreview) { nextPreview = Time.unscaledTime + 0.25f; SoundManager.Play(Sfx.Coin); } });
-        Label(p, "Music sits under the effects. Changes are saved automatically.", new Vector2(0, -118), new Vector2(1000, 36), 19).color = Muted;
-        var reset = Button(p, "RESET PROGRESS", new Vector2(-175, -215), new Vector2(330, 62), AskReset, false);
+        TextMeshProUGUI visualText = null, fpsLabel = null;
+        visualText = Button(p, "VISUAL FX", new Vector2(-175, -140), new Vector2(330, 58), () => { ToggleEffects(); visualText.text = OnOff("VISUAL FX", data.visualEffects); }, false).GetComponentInChildren<TextMeshProUGUI>();
+        fpsLabel = Button(p, "SHOW FPS", new Vector2(175, -140), new Vector2(330, 58), () => { ToggleFps(); fpsLabel.text = OnOff("SHOW FPS", data.showFps); }, false).GetComponentInChildren<TextMeshProUGUI>();
+        visualText.text = OnOff("VISUAL FX", data.visualEffects);
+        fpsLabel.text = OnOff("SHOW FPS", data.showFps);
+        var reset = Button(p, "RESET PROGRESS", new Vector2(-175, -225), new Vector2(330, 58), AskReset, false);
         reset.GetComponent<Image>().color = Danger;
         reset.GetComponentInChildren<TextMeshProUGUI>().color = Cream;
-        Button(p, "BACK", new Vector2(175, -215), new Vector2(330, 62), Back);
+        Button(p, "BACK", new Vector2(175, -225), new Vector2(330, 58), Back);
     }
 
     void AskReset()

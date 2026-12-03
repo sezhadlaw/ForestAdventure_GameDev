@@ -32,7 +32,7 @@ public class PlayerShooting : MonoBehaviour
 
     public void OnAttack(InputValue value)
     {
-        if (!value.isPressed)
+        if (!value.isPressed || !LevelLoader.Playing)
             return;
 
         if (Time.time < nextFireTime)
@@ -58,6 +58,7 @@ public class PlayerShooting : MonoBehaviour
         );
         GetComponent<PlayerAnimation>()?.PlayShot(facingDirection);
         SoundManager.Play(Sfx.Shoot, 0.8f);
+        JuiceManager.Burst(Fx.Shoot, spawnPosition);
 
         Collider2D bulletCollider =
             newBullet.GetComponent<Collider2D>();

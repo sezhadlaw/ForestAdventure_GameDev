@@ -10,6 +10,7 @@ public class Coin : MonoBehaviour
         {
             IsCollected = true;
             SoundManager.Play(Sfx.Coin, 0.8f);
+            JuiceManager.Burst(Fx.Coin, transform.position);
             if (LevelLoader.Instance != null) LevelLoader.Instance.AddCoin();
             CoinManager manager =
                 FindFirstObjectByType<CoinManager>();

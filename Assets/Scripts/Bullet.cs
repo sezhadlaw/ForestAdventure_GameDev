@@ -82,7 +82,7 @@ public class Bullet : MonoBehaviour
         if (boss != null)
         {
             spent = true;
-            boss.TakeDamage(damage);
+            boss.TakeDamage(damage, other.ClosestPoint(transform.position));
             Destroy(gameObject);
             return true;
         }

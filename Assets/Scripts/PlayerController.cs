@@ -14,7 +14,8 @@ public class PlayerController : MonoBehaviour
     private Vector2 movement;
     private bool wasGrounded = true;
     private float fallSpeed;
-    public float HorizontalInput => movement.x;
+    public float HorizontalInput => LevelLoader.Playing ? movement.x : 0f;
+    public Vector3 Feet => new Vector3(playerCollider.bounds.center.x, playerCollider.bounds.min.y, 0);
 
     void Awake()
     {
@@ -39,7 +40,7 @@ public class PlayerController : MonoBehaviour
     // Прыжок
     public void OnJump(InputValue value)
     {
-        if (!value.isPressed)
+        if (!value.isPressed || !LevelLoader.Playing)
             return;
 
         bool isGrounded =
@@ -52,6 +53,8 @@ public class PlayerController : MonoBehaviour
                 ForceMode2D.Impulse
             );
             SoundManager.Play(Sfx.Jump);
+            JuiceManager.Burst(Fx.Jump, Feet);
+            GetComponent<PlayerAnimation>().Squash(-0.18f); // stretch up
         }
     }
 
@@ -59,12 +62,17 @@ public class PlayerController : MonoBehaviour
     {
         // Land: was in the air and falling, now touches the ground.
         bool grounded = playerCollider.IsTouchingLayers(groundLayer);
-        if (grounded && !wasGrounded && fallSpeed < -3f) SoundManager.Play(Sfx.Land, 0.6f);
+        if (grounded && !wasGrounded && fallSpeed < -3f)
+        {
+            SoundManager.Play(Sfx.Land, 0.6f);
+            JuiceManager.Burst(Fx.Land, Feet);
+            GetComponent<PlayerAnimation>().Squash(0.22f); // flatten on the ground
+        }
         wasGrounded = grounded;
         fallSpeed = rb.linearVelocity.y;
 
         rb.linearVelocity = new Vector2(
-            movement.x * moveSpeed,
+            HorizontalInput * moveSpeed,
             rb.linearVelocity.y
         );
     }
